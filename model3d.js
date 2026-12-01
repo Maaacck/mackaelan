@@ -93,10 +93,17 @@ function setupRig(el, geo, grp, n, rig, root, mat) {
     const zoom = 1 - (1 - (rig.zoom || 1)) * ease(s);
     Z.makeScale(zoom, zoom, zoom).premultiply(C).multiply(Ci);
     for (const [g, m] of parts) {
-      const [dx = 0, dy = 0, dz = 0, t0 = 0, t1 = 1] = rig.explode[g] || [];
-      const k = ease((s - t0) / ((t1 - t0) || 1));
+      // A part's entry is one move [dx, dy, dz, t0, t1] or a list of moves done one after another
+      // (e.g. the connector lifts up off its hole, then slides out the back).
+      let e = rig.explode[g] || [];
+      if (!Array.isArray(e[0])) e = [e];
+      let x = 0, y = 0, z = 0;
+      for (const [dx = 0, dy = 0, dz = 0, t0 = 0, t1 = 1] of e) {
+        const k = ease((s - t0) / ((t1 - t0) || 1));
+        x += dx * k; y += dy * k; z += dz * k;
+      }
       // shift keeps the whole set centred in the view as it spreads out
-      m.matrix.makeTranslation(dx * k + sx * s, dy * k + sy * s, dz * k + sz * s).premultiply(Z);
+      m.matrix.makeTranslation(x + sx * s, y + sy * s, z + sz * s).premultiply(Z);
       m.matrixWorldNeedsUpdate = true;
     }
   };
