@@ -47,7 +47,7 @@
           <ul class="tags"><li>Fusion 360</li><li>3D printing</li><li>Soldering</li></ul>
           <span class="go">View details &amp; photos →</span>
         </div>
-        <img class="proj-shot" src="images/headphones-card.webp" alt="Render of the custom headphone earcup with its 3D-printed headband clip" width="707" height="432" loading="lazy">
+        <img class="proj-shot" src="images/headphones-card-2.webp" alt="The two finished headphone earcups, one printed in silver and one in black" width="720" height="440" loading="lazy">
       </article>
       <article class="card project" data-project="hexapod" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Open details: Hexapod Robot">
         <div>
@@ -89,18 +89,7 @@
           <ul class="tags"><li>CAD</li><li>3D printing</li></ul>
           <span class="go">View details &amp; photos →</span>
         </div>
-        <svg viewBox="0 0 360 220" role="img" aria-label="Illustration of a CD stand holding discs">
-            <rect width="360" height="220" fill="#1a0099"/>
-            <rect x="70" y="170" width="220" height="16" fill="#8f5bff"/>
-            <rect x="86" y="70" width="10" height="100" fill="#8f5bff"/>
-            <rect x="264" y="70" width="10" height="100" fill="#8f5bff"/>
-            <g fill="none" stroke-width="5">
-              <circle cx="140" cy="112" r="44" stroke="#2f8cff"/>
-              <circle cx="190" cy="112" r="44" stroke="#ee8cff"/>
-              <circle cx="240" cy="112" r="44" stroke="#2f8cff"/>
-            </g>
-            <g fill="#1a0099" stroke="#ee8cff" stroke-width="3"><circle cx="140" cy="112" r="9"/><circle cx="190" cy="112" r="9"/><circle cx="240" cy="112" r="9"/></g>
-          </svg>
+        <img class="proj-shot" src="images/cd-stand-card.webp" alt="The 3D-printed CD stand holding two rows of CDs" width="720" height="440" loading="lazy">
       </article>
       <article class="card project small" data-project="claw" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Open details: 3-Pronged Robotic Claw">
         <div>
@@ -205,9 +194,14 @@
           </ul>
           <h4>Schematics &amp; diagrams</h4>
           <div class="cs-figs">
-            <figure class="cs-fig"><div class="cs-fig-box" role="img" aria-label="Space for a diagram: power and servo wiring."><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h4v4H7zM11 11h6M17 11v4M14 15h3"/></svg>Diagram goes here</div></div><figcaption class="ph">Placeholder: power and servo wiring.</figcaption></figure>
+            <figure class="cs-fig"><a class="cs-fig-box cs-fig-img" href="images/hexapod-wiring.png" target="_blank" rel="noopener"><img src="images/hexapod-wiring.png" alt="Wiring diagram: a Teensy 4.1 sends serial lines to six legs of three LX-16A servos, all powered from a shared 5 to 7.4 V supply" width="655" height="363" loading="lazy"></a><figcaption>Power and servo wiring: the Teensy 4.1 and six legs of three LX-16A servos on a shared supply.</figcaption></figure>
             <figure class="cs-fig"><div class="cs-fig-box" role="img" aria-label="Space for a diagram: how the raspberry pi, teensy, and servos talk to each other."><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h4v4H7zM11 11h6M17 11v4M14 15h3"/></svg>Diagram goes here</div></div><figcaption class="ph">Placeholder: how the Raspberry Pi, Teensy, and servos talk to each other.</figcaption></figure>
             <figure class="cs-fig"><div class="cs-fig-box" role="img" aria-label="Space for a diagram: leg geometry and joint angles."><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h4v4H7zM11 11h6M17 11v4M14 15h3"/></svg>Diagram goes here</div></div><figcaption class="ph">Placeholder: leg geometry and joint angles.</figcaption></figure>
+          </div>
+          <div class="cs-docs">
+            <figure class="cs-doc"><a href="files/schematics/hexapod-toe.pdf" target="_blank" rel="noopener" aria-label="Open the toe piece drawing (PDF)"><img src="images/schematics/hexapod-toe.avif" alt="Engineering drawing of the hexapod toe piece with dimensions" width="1111" height="1572" loading="lazy"><span class="cs-doc-tag">PDF</span></a><figcaption>Toe piece</figcaption></figure>
+            <figure class="cs-doc"><a href="files/schematics/hexapod-femur.pdf" target="_blank" rel="noopener" aria-label="Open the femur panel drawing (PDF)"><img src="images/schematics/hexapod-femur.avif" alt="Engineering drawing of the hexapod femur panel with dimensions" width="1111" height="1572" loading="lazy"><span class="cs-doc-tag">PDF</span></a><figcaption>Femur panel</figcaption></figure>
+            <figure class="cs-doc"><a href="files/schematics/hexapod-body-plate.pdf" target="_blank" rel="noopener" aria-label="Open the body plate drawing (PDF)"><img src="images/schematics/hexapod-body-plate.avif" alt="Engineering drawing of the hexapod body plate with dimensions" width="1111" height="1572" loading="lazy"><span class="cs-doc-tag">PDF</span></a><figcaption>Body plate</figcaption></figure>
           </div>
           <h4>Challenges &amp; solutions</h4>
           <div class="cs-pairs">
@@ -229,7 +223,7 @@
   </dialog>
   <dialog class="project-dialog" id="dlg-headphones" aria-labelledby="dlg-headphones-title">
     <button class="dlg-close" type="button" aria-label="Close">✕</button>
-    <div class="dlg-gallery" data-list="images/headphones-main.webp,images/headphones-1.avif,images/headphones-3.webp" data-captions="Placeholder: a render of the earcup and headband clip from Fusion 360.|Placeholder: another view of the earcup design.|Placeholder: the printed parts during assembly, with the driver soldered in and the back cover off.">
+    <div class="dlg-gallery" data-list="images/headphones-pair.avif,images/headphones-back.avif,images/headphones-front.avif,images/headphones-1.avif,images/headphones-3.webp" data-captions="Placeholder: both finished earcups, one printed in silver and one in black.|Placeholder: the back of the silver earcup with its headband arc and cable.|Placeholder: the ear side of the black earcup with its velour pad.|Placeholder: another view of the earcup design.|Placeholder: the printed parts during assembly, with the driver soldered in and the back cover off.">
       <div class="dlg-main"><svg viewBox="0 0 360 220" role="img" aria-label="Illustration of over-ear headphones">
             <rect width="360" height="220" fill="#1d1450"/>
             <path d="M95 140 V110 a85 85 0 0 1 170 0 V140" fill="none" stroke="#2f8cff" stroke-width="12" stroke-linecap="round"/>
@@ -275,7 +269,7 @@
           <h4>Goal &amp; constraints</h4>
           <p class="ph">Placeholder: the problem you set out to solve, what success looked like, and the limits you worked within (budget, size, parts, time).</p>
           <h4>Spin the 3D model</h4>
-          <div class="model3d" data-model="models/headphones.mesh" data-rig='{"explode":[[0,0,0,0,1],[-16,0,0,0.86,1],[0,9.97,17.34,0.7,0.82],[20,0,0,0.32,0.5],[[0,0,10,0.52,0.64],[12,0,0,0.62,0.74]],[40,0,0,0.1,0.28],[58,0,0,0,0.16],[0,0,-16,0.44,0.58],[0,-8.7,4.9,0.78,0.9],[30,0,0,0.22,0.38]],"shift":[-21,4.3,0.4],"zoom":0.56,"slider":false,"duration":1300,"labels":["Assembled","Taken apart"],"actions":["Take apart","Put together"],"aria":"Take the headphones apart or put them back together"}' data-colors="#202024,#417362,#9c9c9c,#eedea4,#e6cdbd,#eeeeee,#f6f6ee" role="img" aria-label="Interactive 3D model of the headphones. Drag to rotate, scroll to zoom, and use the button below to take them apart and put them back together."><span class="model3d-hint">Drag to rotate · scroll to zoom</span></div>
+          <div class="model3d" data-model="models/headphones.mesh" data-rig='{"explode":[[0,0,0,0,1],[-16,0,0,0.86,1],[0,9.97,17.34,0.7,0.82],[20,0,0,0.44,0.6],[0,0,-22,0.32,0.46],[40,0,0,0.1,0.28],[58,0,0,0,0.16],[0,0,-16,0.22,0.36],[0,-8.7,4.9,0.78,0.9],[30,0,0,0.2,0.34]],"shift":[-21,4.3,0.4],"zoom":0.56,"slider":false,"duration":1300,"labels":["Assembled","Taken apart"],"actions":["Take apart","Put together"],"aria":"Take the headphones apart or put them back together"}' data-colors="#202024,#417362,#9c9c9c,#eedea4,#e6cdbd,#eeeeee,#f6f6ee" role="img" aria-label="Interactive 3D model of the headphones. Drag to rotate, scroll to zoom, and use the button below to take them apart and put them back together."><span class="model3d-hint">Drag to rotate · scroll to zoom</span></div>
           <h4>Design &amp; printing</h4>
           <ul class="points">
             <li>Modeled the case and clips in Fusion 360.</li>
@@ -289,6 +283,10 @@
           <div class="cs-figs">
             <figure class="cs-fig"><div class="cs-fig-box" role="img" aria-label="Space for a diagram: wiring from the drivers to the 2-pin connectors."><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h4v4H7zM11 11h6M17 11v4M14 15h3"/></svg>Diagram goes here</div></div><figcaption class="ph">Placeholder: wiring from the drivers to the 2-pin connectors.</figcaption></figure>
             <figure class="cs-fig"><div class="cs-fig-box" role="img" aria-label="Space for a diagram: exploded view of the earcup."><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h4v4H7zM11 11h6M17 11v4M14 15h3"/></svg>Diagram goes here</div></div><figcaption class="ph">Placeholder: exploded view of the earcup.</figcaption></figure>
+          </div>
+          <div class="cs-docs">
+            <figure class="cs-doc"><a href="files/schematics/headphones-enclosure.pdf" target="_blank" rel="noopener" aria-label="Open the earcup enclosure drawing (PDF)"><img src="images/schematics/headphones-enclosure.avif" alt="Engineering drawing of the headphone earcup enclosure with dimensions" width="1111" height="1572" loading="lazy"><span class="cs-doc-tag">PDF</span></a><figcaption>Earcup enclosure</figcaption></figure>
+            <figure class="cs-doc"><a href="files/schematics/headphones-plate.pdf" target="_blank" rel="noopener" aria-label="Open the back cover plate drawing (PDF)"><img src="images/schematics/headphones-plate.avif" alt="Engineering drawing of the headphone back cover plate with dimensions" width="1111" height="1572" loading="lazy"><span class="cs-doc-tag">PDF</span></a><figcaption>Back cover plate</figcaption></figure>
           </div>
           <h4>Challenges &amp; solutions</h4>
           <div class="cs-pairs">
@@ -333,19 +331,8 @@
   </dialog>
   <dialog class="project-dialog" id="dlg-cd-stand" aria-labelledby="dlg-cd-stand-title">
     <button class="dlg-close" type="button" aria-label="Close">✕</button>
-    <div class="dlg-gallery" data-photos="images/cd-stand-">
-      <div class="dlg-main"><svg viewBox="0 0 360 220" role="img" aria-label="Illustration of a CD stand holding discs">
-            <rect width="360" height="220" fill="#1a0099"/>
-            <rect x="70" y="170" width="220" height="16" fill="#8f5bff"/>
-            <rect x="86" y="70" width="10" height="100" fill="#8f5bff"/>
-            <rect x="264" y="70" width="10" height="100" fill="#8f5bff"/>
-            <g fill="none" stroke-width="5">
-              <circle cx="140" cy="112" r="44" stroke="#2f8cff"/>
-              <circle cx="190" cy="112" r="44" stroke="#ee8cff"/>
-              <circle cx="240" cy="112" r="44" stroke="#2f8cff"/>
-            </g>
-            <g fill="#1a0099" stroke="#ee8cff" stroke-width="3"><circle cx="140" cy="112" r="9"/><circle cx="190" cy="112" r="9"/><circle cx="240" cy="112" r="9"/></g>
-          </svg></div>
+    <div class="dlg-gallery" data-list="images/cd-stand-1.avif,images/cd-stand-2.avif,images/cd-stand-3.avif">
+      <div class="dlg-main"><img src="images/cd-stand-1.avif" alt="CD Stand"></div>
       <div class="dlg-thumbs"></div>
     </div>
     <div class="dlg-body">
@@ -425,7 +412,7 @@
   </dialog>
   <dialog class="project-dialog" id="dlg-ourple" aria-labelledby="dlg-ourple-title">
     <button class="dlg-close" type="button" aria-label="Close">✕</button>
-    <div class="dlg-gallery" data-list="images/ourple-render-43.webp,images/combat-ourple.avif,images/combat-team-ourple.avif">
+    <div class="dlg-gallery" data-list="images/ourple-render-43.webp,images/ourple-render-2.avif,images/combat-ourple.avif,images/combat-team-ourple.avif">
       <div class="dlg-main"><img src="images/combat-ourple.avif" alt="Ourple"></div>
       <div class="dlg-thumbs"></div>
     </div>
