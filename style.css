@@ -301,7 +301,6 @@ html:has(.project-dialog[open]) { overflow: hidden; }
 .roles li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .92rem; }
 .roles li span:first-child { font-weight: 700; }
 .roles .when { font-family: var(--mono); font-size: .78rem; color: var(--ink-soft); }
-.ph { color: var(--ink-soft); font-style: italic; opacity: .85; }
 
 /* ---------- Square corners on every box (buttons and tags stay rounded) ---------- */
 :root { --radius: 0; }
@@ -646,7 +645,6 @@ main .contact-card, main .contact-card *, main h2, main .btn, main .tags li, mai
 
 /* Gallery captions under the main photo */
 .dlg-caption { margin: .6rem 0 0; font-size: .92rem; line-height: 1.4; opacity: .85; }
-.dlg-caption.ph { font-style: italic; }
 
 /* Keep tall photos inside the 4:3 project viewer, centred */
 html body .project-dialog .dlg-main > img { aspect-ratio: 4 / 3; height: auto; object-fit: cover; }
@@ -660,7 +658,6 @@ html body .project-dialog .dlg-main > img { aspect-ratio: 4 / 3; height: auto; o
 .cs-facts > div { background: rgba(26, 0, 150, .55); padding: 10px 12px; }
 .cs-facts dt { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 4px; }
 .cs-facts dd { margin: 0; font-size: .92rem; }
-.dlg-body p.ph { margin: 0; }
 .cs-timeline { list-style: none; margin: 8px 0 0 6px; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
 .cs-timeline li { position: relative; margin: 0 0 12px; }
 .cs-timeline li:last-child { margin-bottom: 0; }
@@ -668,8 +665,7 @@ html body .project-dialog .dlg-main > img { aspect-ratio: 4 / 3; height: auto; o
 .cs-timeline time { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #fff; }
 .cs-figs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
 .cs-fig { margin: 0; }
-.cs-fig-box { aspect-ratio: 4 / 3; border: 2px dashed var(--line); display: grid; place-items: center; text-align: center; color: var(--ink-soft); font-size: .8rem; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .04) 0 10px, transparent 10px 20px); }
-.cs-fig-box svg { width: 34px; height: 34px; display: block; margin: 0 auto 6px; opacity: .85; }
+.cs-fig-box { display: block; aspect-ratio: 4 / 3; border: 2px solid var(--line); background: #fff; overflow: hidden; }
 .cs-fig figcaption { font-size: .85rem; margin-top: 6px; }
 .cs-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .9rem; }
 .cs-table th, .cs-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -679,8 +675,8 @@ html body .project-dialog .dlg-main > img { aspect-ratio: 4 / 3; height: auto; o
 .cs-pair > div { background: rgba(26, 0, 150, .55); padding: 10px 12px; }
 .cs-pair b { display: block; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; color: #fff; }
 .cs-fig:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.cs-fig:last-child:nth-child(odd) .cs-fig-box { aspect-ratio: 16 / 6; }
-@media (max-width: 560px) { .cs-pair, .cs-figs { grid-template-columns: 1fr; } .cs-fig:last-child:nth-child(odd) .cs-fig-box { aspect-ratio: 4 / 3; } }
+.cs-fig:last-child:nth-child(odd) .cs-fig-box { aspect-ratio: 655 / 363; }
+@media (max-width: 560px) { .cs-pair, .cs-figs { grid-template-columns: 1fr; } }
 
 /* Project windows: use the space under the photos. In the main projects the quick facts, timeline, specs and
    tools sit in a side column under the gallery; in the others the gallery stays in view while you scroll. */
@@ -704,14 +700,12 @@ html body .project-dialog .dlg-main > img { aspect-ratio: 4 / 3; height: auto; o
 .model3d-slider.button-only .model3d-play { margin-left: 0; }
 
 /* Schematics: real diagrams in the figure boxes, and part drawings that open the PDF in a new tab. */
-.cs-fig-box.cs-fig-img { border-style: solid; background: #fff; overflow: hidden; display: block; }
 .cs-fig-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.cs-fig:last-child:nth-child(odd) .cs-fig-box.cs-fig-img { aspect-ratio: 655 / 363; }
 .cs-docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
 .cs-doc { margin: 0; }
 .cs-doc a { display: block; position: relative; background: #fff; border: 1px solid var(--line); }
 .cs-doc img { width: 100%; height: auto; display: block; }
 .cs-doc a:hover img, .cs-doc a:focus-visible img { opacity: .9; }
 .cs-doc-tag { position: absolute; top: 6px; right: 6px; font-size: .65rem; font-weight: 700; letter-spacing: .08em; background: var(--blue); color: #fff; padding: 2px 6px; }
-.cs-doc figcaption, .cs-fig-img + figcaption { font-size: .85rem; margin-top: 6px; }
+.cs-doc figcaption { font-size: .85rem; margin-top: 6px; }
 @media (max-width: 560px) { .cs-docs { grid-template-columns: repeat(2, 1fr); } }

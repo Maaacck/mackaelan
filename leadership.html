@@ -188,13 +188,6 @@
 </dialog>
 <script>
 (() => {
-  const EXTS = ['jpg', 'png', 'webp', 'jpeg', 'JPG', 'PNG'];
-  const tryLoad = src => new Promise(res => { const im = new Image(); im.onload = () => res(src); im.onerror = () => res(null); im.src = src; });
-  const find = async base => { for (const e of EXTS) { const s = await tryLoad(`${base}.${e}`); if (s) return s; } return null; };
-  const COLORS = ['#2b2bff', '#8f5bff', '#bb00dd', '#2f8cff', '#6a3cff', '#d43cf0'];
-  const placeholder = (p, s, n) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 400 500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${COLORS[(p + s) % COLORS.length]}"/><stop offset="1" stop-color="#12122e"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/><text x="200" y="235" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="700" fill="#fff">Post ${p}</text><text x="200" y="280" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#ee8cff">${n > 1 ? `Slide ${s} of ${n}` : 'Single image'}</text><text x="200" y="470" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#b9b8ec">placeholder</text></svg>`);
-  const PLACEHOLDER_POSTS = [3, 1, 4, 1, 2, 1];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const lb = document.getElementById('lightbox'), img = lb.querySelector('img'), count = lb.querySelector('.lb-count');
@@ -234,8 +227,7 @@
   document.querySelectorAll('.ig[data-prefix]').forEach(async ig => {
     // Slide counts for each @pierobotics post, oldest (July 24, 2026) first: images/pie-post-{post}-{slide}.webp
     const POST_SLIDES = [1, 8, 18, 1, 1, 1, 1, 1, 2, 1, 1, 3, 1, 6, 3, 7, 1];
-    let posts = POST_SLIDES.map((n, i) => Array.from({ length: n }, (_, j) => `${ig.dataset.prefix}${i + 1}-${j + 1}.webp`));
-    if (!posts.length) posts = PLACEHOLDER_POSTS.map((n, i) => Array.from({ length: n }, (_, j) => placeholder(i + 1, j + 1, n)));
+    const posts = POST_SLIDES.map((n, i) => Array.from({ length: n }, (_, j) => `${ig.dataset.prefix}${i + 1}-${j + 1}.webp`));
 
     // A continuously moving belt of posts that loops forever, curved like a rotating drum.
     const track = ig.querySelector('.ig-track');

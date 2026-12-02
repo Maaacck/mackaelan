@@ -54,7 +54,7 @@
           <p class="kicker">Robotics</p>
           <h3>Hexapod Robot</h3>
           <p class="meta">May 2025 – Oct 2025</p>
-          <p>An six-legged walking robot I designed, 3D-printed, and programmed.</p>
+          <p>A six-legged walking robot I designed, 3D-printed, and programmed.</p>
           <ul class="tags"><li>C++</li><li>Teensy</li><li>Raspberry Pi</li><li>Fusion 360</li><li>3D printing</li></ul>
           <span class="go">View Details &amp; Photos →</span>
         </div>
@@ -426,18 +426,13 @@
   </dialog>
 <script>
 (() => {
-  const EXTS = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'PNG'];
-  const tryLoad = src => new Promise(res => { const im = new Image(); im.onload = () => res(src); im.onerror = () => res(null); im.src = src; });
-  async function findPhoto(prefix, i) { for (const e of EXTS) { const s = await tryLoad(`${prefix}${i}.${e}`); if (s) return s; } return null; }
-  async function loadGallery(g) {
+  function loadGallery(g) {
     if (g.dataset.loaded) return; g.dataset.loaded = '1';
     const main = g.querySelector('.dlg-main'), thumbs = g.querySelector('.dlg-thumbs');
-    const fallback = main.innerHTML; let photos = [];
     const caps = (g.dataset.captions || '').split('|');
     let capEl = null;
     if (g.dataset.captions) { capEl = document.createElement('p'); capEl.className = 'dlg-caption'; capEl.setAttribute('aria-live', 'polite'); main.after(capEl); }
-    if (g.dataset.list) photos = g.dataset.list.split(',').map(s => s.trim()).filter(Boolean);
-    else for (let i = 1; i <= 12; i++) { const s = await findPhoto(g.dataset.photos, i); if (!s) break; photos.push(s); }
+    const photos = (g.dataset.list || '').split(',').map(s => s.trim()).filter(Boolean);
     if (!photos.length) return;
     const isYT = s => s.startsWith('yt:');
     const isVid = s => isYT(s) || /\.(mp4|webm|mov)$/i.test(s);
@@ -445,7 +440,7 @@
     let cur = -1;
     const show = (s, btn, i) => {
       const dir = cur < 0 ? 0 : Math.sign(i - cur); cur = i;
-      if (capEl) { capEl.textContent = caps[i] || ''; capEl.classList.toggle('ph', /^Placeholder/.test(caps[i] || '')); }
+      if (capEl) capEl.textContent = caps[i] || '';
       main.classList.toggle('is-video', isVid(s));
       main.innerHTML = isYT(s)
         ? `<iframe src="https://www.youtube-nocookie.com/embed/${s.slice(3)}?rel=0&playsinline=1" title="Project video on YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
