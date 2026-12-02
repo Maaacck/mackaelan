@@ -706,6 +706,7 @@ html body .project-dialog .dlg-main > img { aspect-ratio: 4 / 3; height: auto; o
 /* Schematics: real diagrams in the figure boxes, and part drawings that open the PDF in a new tab. */
 .cs-fig-box.cs-fig-img { border-style: solid; background: #fff; overflow: hidden; display: block; }
 .cs-fig-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cs-fig:last-child:nth-child(odd) .cs-fig-box.cs-fig-img { aspect-ratio: 655 / 363; }
 .cs-docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
 .cs-doc { margin: 0; }
 .cs-doc a { display: block; position: relative; background: #fff; border: 1px solid var(--line); }
