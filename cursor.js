@@ -195,7 +195,7 @@
   document.body.appendChild(d);
   // Her fall is driven here, frame by frame, so a bounce changes where she is and she simply keeps
   // drifting down from wherever she lands; a new fall starts only once she has left the bottom edge.
-  let x = 0, y = 0, speed = 30, last = 0, tween = null;
+  let x = 0, y = 0, speed = 30, last = 0, tween = null, angle = 0;
   const start = first => {
     x = innerWidth * (.08 + Math.random() * .84);
     y = first ? -80 - .6 * 30 : -80;
@@ -208,14 +208,16 @@
   const frame = now => {
     const dt = last ? Math.min(now - last, 100) / 1000 : 0; last = now;
     y += speed * dt;
-    let ox = 0, oy = 0;
+    let ox = 0, oy = 0, sx = 1, sy = 1;
     if (tween) {
-      const t = Math.min(1, (now - tween.t0) / tween.dur), k = ease(t);
+      const t = Math.min(1, (now - tween.t0) / tween.dur), k = ease(t), q = Math.max(0, 1 - t / .14);
       ox = tween.dx * k; oy = tween.dy * k;
-      if (t >= 1) { x += tween.dx; y += tween.dy; ox = oy = 0; tween = null; }
+      angle = tween.a0 + (tween.a1 - tween.a0) * k; sx = 1 + .15 * q; sy = 1 - .2 * q;
+      if (t >= 1) { x += tween.dx; y += tween.dy; ox = oy = 0; angle = 0; tween = null; }
     }
-    if (y > innerHeight + 20) { start(false); tween = null; ox = oy = 0; }
+    if (y > innerHeight + 20) { start(false); tween = null; ox = oy = 0; angle = 0; }
     draw(ox, oy);
+    hop.style.transform = angle || sx !== 1 ? `rotate(${angle.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})` : '';
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -234,12 +236,11 @@
     const dx = clamp(nx * 130, 30 - x, innerWidth - 30 - x);
     const up = clamp(110 + ny * 70, 0, Math.max(0, r.top - 8));
     tween = { t0: now, dur: 1100, dx, dy: -up };
-    const spin = Math.round(nx * 450);
-    hop.animate([
-      { transform: 'scale(1.15, .8)' },
-      { transform: `rotate(${spin * .25}deg) scale(.95, 1.08)`, offset: .2 },
-      { transform: `rotate(${spin}deg) scale(1)` }
-    ], { duration: 1100, easing: 'cubic-bezier(.2, .7, .3, 1)' });
+    // Spin with the push (a full turn for a side click, two for a hard one, none for a straight-up
+    // flick), always finishing upright, and carrying on from mid-spin if she is clicked again.
+    const turns = Math.round(Math.abs(nx) * 1.6), a0 = angle, aim = a0 + Math.sign(nx) * turns * 360;
+    const a1 = turns === 0 ? Math.round(a0 / 360) * 360 : (nx > 0 ? Math.ceil(aim / 360) : Math.floor(aim / 360)) * 360;
+    tween.a0 = a0; tween.a1 = a1;
     for (let i = 0; i < 10; i++) {
       const p = document.createElement('i'), a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 7;
       p.className = 'hk-fx' + (i % 2 ? ' star' : '');
