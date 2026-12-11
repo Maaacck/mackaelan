@@ -185,39 +185,58 @@
 
 // Haruka: a small figure that slowly falls down the window on every page, starting each fall from a
 // random spot along the top edge and leaving a trail of puffs and sparkles that float up and fade.
+// Click her to make her bounce.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const d = document.createElement('div');
   d.className = 'haruka'; d.setAttribute('aria-hidden', 'true');
   d.innerHTML = '<div class="hk-hop"><div class="hk-sway"><img src="haruka.webp" alt="" width="150" height="190" draggable="false"></div></div>';
   const hop = d.querySelector('.hk-hop'), pic = d.querySelector('img');
-  let shift = 0, lift = 0, hopping = null;
-  const place = () => {
-    d.style.setProperty('--x', (8 + Math.random() * 84).toFixed(1) + '%');
-    d.style.setProperty('--dur', (22 + Math.random() * 8).toFixed(1) + 's');
-    shift = 0; lift = 0; if (hopping) hopping.cancel(); hop.style.transform = '';
-  };
-  place();
-  d.addEventListener('animationiteration', e => { if (e.animationName === 'hk-fall') place(); });
   document.body.appendChild(d);
-  if (reduce) return;
+  // Her fall is driven here, frame by frame, so a bounce changes where she is and she simply keeps
+  // drifting down from wherever she lands; a new fall starts only once she has left the bottom edge.
+  let x = 0, y = 0, speed = 30, last = 0, tween = null;
+  const start = first => {
+    x = innerWidth * (.08 + Math.random() * .84);
+    y = first ? -80 - .6 * 30 : -80;
+    speed = (innerHeight + 100) / (22 + Math.random() * 8);
+  };
+  const draw = (ox = 0, oy = 0) => { d.style.transform = `translate(${(x + ox).toFixed(1)}px, ${(y + oy).toFixed(1)}px)`; };
+  if (reduce) { x = innerWidth / 2; y = 12; draw(); return; }
+  start(true);
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const frame = now => {
+    const dt = last ? Math.min(now - last, 100) / 1000 : 0; last = now;
+    y += speed * dt;
+    let ox = 0, oy = 0;
+    if (tween) {
+      const t = Math.min(1, (now - tween.t0) / tween.dur), k = ease(t);
+      ox = tween.dx * k; oy = tween.dy * k;
+      if (t >= 1) { x += tween.dx; y += tween.dy; ox = oy = 0; tween = null; }
+    }
+    if (y > innerHeight + 20) { start(false); tween = null; ox = oy = 0; }
+    draw(ox, oy);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  addEventListener('resize', () => { x = Math.min(Math.max(x, 22), innerWidth - 22); });
 
-  // Click her and she bounces up and a little to one side, with a burst of sparkles, then keeps
-  // drifting down from that higher spot at her usual speed.
+  // Click her and she bounces up and a little to one side, with a spin and a burst of sparkles,
+  // then keeps drifting down from that higher spot at her usual speed.
   pic.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
-    const r = pic.getBoundingClientRect();
+    const r = pic.getBoundingClientRect(), now = performance.now();
+    if (tween) { const k = ease(Math.min(1, (now - tween.t0) / tween.dur)); x += tween.dx * k; y += tween.dy * k; tween = null; }
     let dx = (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 50);
-    if (r.left + dx < 10 || r.right + dx > innerWidth - 10) dx = -dx;
+    if (x + dx < 30 || x + dx > innerWidth - 30) dx = -dx;
     const up = Math.max(0, Math.min(120 + Math.random() * 50, r.top - 8));
-    const from = shift, to = shift + dx, y0 = lift, y1 = lift - up, spin = dx > 0 ? 360 : -360;
-    if (hopping) hopping.cancel();
-    hopping = hop.animate([
-      { transform: `translate(${from}px, ${y0}px) scale(1.15, .8)`, offset: 0 },
-      { transform: `translate(${from + dx * .2}px, ${y0 - up * .35}px) rotate(${spin * .25}deg) scale(.95, 1.08)`, offset: .2 },
-      { transform: `translate(${to}px, ${y1}px) rotate(${spin}deg) scale(1)`, offset: 1 }
-    ], { duration: 1100, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' });
-    shift = to; lift = y1;
+    tween = { t0: now, dur: 1100, dx, dy: -up };
+    const spin = dx > 0 ? 360 : -360;
+    hop.animate([
+      { transform: 'scale(1.15, .8)' },
+      { transform: `rotate(${spin * .25}deg) scale(.95, 1.08)`, offset: .2 },
+      { transform: `rotate(${spin}deg) scale(1)` }
+    ], { duration: 1100, easing: 'cubic-bezier(.2, .7, .3, 1)' });
     for (let i = 0; i < 10; i++) {
       const p = document.createElement('i'), a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 7;
       p.className = 'hk-fx' + (i % 2 ? ' star' : '');
