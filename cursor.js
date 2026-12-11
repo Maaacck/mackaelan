@@ -221,17 +221,20 @@
   requestAnimationFrame(frame);
   addEventListener('resize', () => { x = Math.min(Math.max(x, 22), innerWidth - 22); });
 
-  // Click her and she bounces up and a little to one side, with a spin and a burst of sparkles,
-  // then keeps drifting down from that higher spot at her usual speed.
+  // Click her and she bounces like something you flicked: a click on her left side sends her right
+  // (and the other way round), a click low on her sends her higher, a click near her head only gives
+  // a small hop, and the spin follows the push. Then she keeps drifting down from where she lands.
   pic.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
     const r = pic.getBoundingClientRect(), now = performance.now();
     if (tween) { const k = ease(Math.min(1, (now - tween.t0) / tween.dur)); x += tween.dx * k; y += tween.dy * k; tween = null; }
-    let dx = (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 50);
-    if (x + dx < 30 || x + dx > innerWidth - 30) dx = -dx;
-    const up = Math.max(0, Math.min(120 + Math.random() * 50, r.top - 8));
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const nx = clamp((r.left + r.width / 2 - e.clientX) / (r.width / 2), -1, 1);
+    const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2), -1, 1);
+    const dx = clamp(nx * 130, 30 - x, innerWidth - 30 - x);
+    const up = clamp(110 + ny * 70, 0, Math.max(0, r.top - 8));
     tween = { t0: now, dur: 1100, dx, dy: -up };
-    const spin = dx > 0 ? 360 : -360;
+    const spin = Math.round(nx * 450);
     hop.animate([
       { transform: 'scale(1.15, .8)' },
       { transform: `rotate(${spin * .25}deg) scale(.95, 1.08)`, offset: .2 },
