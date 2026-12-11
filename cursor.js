@@ -85,7 +85,7 @@
     if (Math.hypot(x - lastX, y - lastY) > 14) { spawn(x, y); lastX = x; lastY = y; }
   }, { passive: true });
 
-  const CLICKABLE = 'a, button, summary, [role="button"], .ig-post, label, input, select, textarea';
+  const CLICKABLE = 'a, button, summary, [role="button"], .ig-post, label, input, select, textarea, .haruka img';
   addEventListener('pointerover', e => { ring.classList.toggle('hover', !!(e.target.closest && e.target.closest(CLICKABLE))); }, { passive: true });
   addEventListener('pointerdown', () => ring.classList.add('down'), { passive: true });
   addEventListener('pointerup', () => ring.classList.remove('down'), { passive: true });
@@ -189,15 +189,43 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const d = document.createElement('div');
   d.className = 'haruka'; d.setAttribute('aria-hidden', 'true');
-  d.innerHTML = '<div class="hk-sway"><img src="haruka.webp" alt="" width="150" height="190" draggable="false"></div>';
+  d.innerHTML = '<div class="hk-hop"><div class="hk-sway"><img src="haruka.webp" alt="" width="150" height="190" draggable="false"></div></div>';
+  const hop = d.querySelector('.hk-hop'), pic = d.querySelector('img');
+  let shift = 0, hopping = null;
   const place = () => {
     d.style.setProperty('--x', (8 + Math.random() * 84).toFixed(1) + '%');
     d.style.setProperty('--dur', (22 + Math.random() * 8).toFixed(1) + 's');
+    shift = 0; if (hopping) hopping.cancel(); hop.style.transform = '';
   };
   place();
   d.addEventListener('animationiteration', e => { if (e.animationName === 'hk-fall') place(); });
   document.body.appendChild(d);
   if (reduce) return;
+
+  // Click her and she bounces up into the air and lands a little to one side, with a burst of sparkles.
+  pic.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    const r = pic.getBoundingClientRect();
+    let dx = (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 50);
+    if (r.left + dx < 10 || r.right + dx > innerWidth - 10) dx = -dx;
+    const from = shift, to = shift + dx, up = 120 + Math.random() * 50, spin = dx > 0 ? 360 : -360;
+    if (hopping) hopping.cancel();
+    hopping = hop.animate([
+      { transform: `translate(${from}px, 0) scale(1.15, .8)`, easing: 'ease-out', offset: 0 },
+      { transform: `translate(${from + dx * .5}px, ${-up}px) rotate(${spin / 2}deg) scale(1)`, easing: 'ease-in', offset: .45 },
+      { transform: `translate(${to}px, 0) rotate(${spin}deg) scale(1.1, .9)`, easing: 'ease-out', offset: .9 },
+      { transform: `translate(${to}px, 0) rotate(${spin}deg) scale(1)`, offset: 1 }
+    ], { duration: 900, fill: 'forwards' });
+    shift = to;
+    for (let i = 0; i < 10; i++) {
+      const p = document.createElement('i'), a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 7;
+      p.className = 'hk-fx' + (i % 2 ? ' star' : '');
+      p.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--s:${s.toFixed(1)}px;` +
+        `--c:${COLORS[i % COLORS.length]};--dx:${(Math.cos(a) * 40).toFixed(1)}px;--t:${(.8 + Math.random() * .5).toFixed(2)}s;--rot:${i % 2 ? 90 : -90}deg`;
+      p.addEventListener('animationend', () => p.remove());
+      document.body.appendChild(p);
+    }
+  });
 
   const COLORS = ['#f6f4ff', '#d5dcf9', '#a09ff3', '#8874f4'];
   const KINDS = ['', 'dot', 'star', 'dot', '', 'star'];

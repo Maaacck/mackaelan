@@ -617,6 +617,7 @@ main .contact-card, main .contact-card *, main h2, main .btn, main .tags li, mai
 .haruka { position: fixed; top: 0; left: var(--x, 50%); z-index: 8; width: 44px; margin-left: -22px; pointer-events: none;
   animation: hk-fall var(--dur, 26s) linear var(--delay, .6s) infinite both; }
 .haruka .hk-sway { animation: hk-sway 3.6s ease-in-out infinite alternate; }
+.haruka img { pointer-events: auto; cursor: pointer; }
 .haruka img { display: block; width: 100%; height: auto; animation: hk-tilt 2.8s ease-in-out infinite alternate;
   filter: drop-shadow(0 0 1px #2b00df) drop-shadow(2px 3px 0 rgba(43, 0, 223, .45)) drop-shadow(0 0 6px rgba(213, 220, 249, .55)); }
 @keyframes hk-fall { from { transform: translateY(-80px); } to { transform: translateY(calc(100vh + 20px)); } }
