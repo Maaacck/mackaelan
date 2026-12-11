@@ -191,32 +191,33 @@
   d.className = 'haruka'; d.setAttribute('aria-hidden', 'true');
   d.innerHTML = '<div class="hk-hop"><div class="hk-sway"><img src="haruka.webp" alt="" width="150" height="190" draggable="false"></div></div>';
   const hop = d.querySelector('.hk-hop'), pic = d.querySelector('img');
-  let shift = 0, hopping = null;
+  let shift = 0, lift = 0, hopping = null;
   const place = () => {
     d.style.setProperty('--x', (8 + Math.random() * 84).toFixed(1) + '%');
     d.style.setProperty('--dur', (22 + Math.random() * 8).toFixed(1) + 's');
-    shift = 0; if (hopping) hopping.cancel(); hop.style.transform = '';
+    shift = 0; lift = 0; if (hopping) hopping.cancel(); hop.style.transform = '';
   };
   place();
   d.addEventListener('animationiteration', e => { if (e.animationName === 'hk-fall') place(); });
   document.body.appendChild(d);
   if (reduce) return;
 
-  // Click her and she bounces up into the air and lands a little to one side, with a burst of sparkles.
+  // Click her and she bounces up and a little to one side, with a burst of sparkles, then keeps
+  // drifting down from that higher spot at her usual speed.
   pic.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
     const r = pic.getBoundingClientRect();
     let dx = (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 50);
     if (r.left + dx < 10 || r.right + dx > innerWidth - 10) dx = -dx;
-    const from = shift, to = shift + dx, up = 120 + Math.random() * 50, spin = dx > 0 ? 360 : -360;
+    const up = Math.max(0, Math.min(120 + Math.random() * 50, r.top - 8));
+    const from = shift, to = shift + dx, y0 = lift, y1 = lift - up, spin = dx > 0 ? 360 : -360;
     if (hopping) hopping.cancel();
     hopping = hop.animate([
-      { transform: `translate(${from}px, 0) scale(1.15, .8)`, easing: 'ease-out', offset: 0 },
-      { transform: `translate(${from + dx * .5}px, ${-up}px) rotate(${spin / 2}deg) scale(1)`, easing: 'ease-in', offset: .45 },
-      { transform: `translate(${to}px, 0) rotate(${spin}deg) scale(1.1, .9)`, easing: 'ease-out', offset: .9 },
-      { transform: `translate(${to}px, 0) rotate(${spin}deg) scale(1)`, offset: 1 }
-    ], { duration: 900, fill: 'forwards' });
-    shift = to;
+      { transform: `translate(${from}px, ${y0}px) scale(1.15, .8)`, offset: 0 },
+      { transform: `translate(${from + dx * .2}px, ${y0 - up * .35}px) rotate(${spin * .25}deg) scale(.95, 1.08)`, offset: .2 },
+      { transform: `translate(${to}px, ${y1}px) rotate(${spin}deg) scale(1)`, offset: 1 }
+    ], { duration: 1100, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' });
+    shift = to; lift = y1;
     for (let i = 0; i < 10; i++) {
       const p = document.createElement('i'), a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 7;
       p.className = 'hk-fx' + (i % 2 ? ' star' : '');
