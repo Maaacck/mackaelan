@@ -186,20 +186,22 @@ function mount(el, { THREE, OrbitControls, RoomEnvironment }) {
   const rim = new THREE.DirectionalLight(0xffffff, 0.5); rim.position.set(-r * 3, r * 2, -r * 3); scene.add(rim);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
 
-  let visible = true, dirty = true, raf = 0;
+  let visible = true, dirty = true, raf = 0, rendering = false;
   const renderOnce = () => {
     raf = 0;
     if (!visible) return;
+    rendering = true;
     const moved = controls.update();
+    rendering = false;
     if (dirty || moved || controls.autoRotate) {
       dirty = false;
       renderer.render(scene, camera);
     }
-    if (controls.autoRotate || moved) raf = requestAnimationFrame(renderOnce);
+    if ((controls.autoRotate || moved || dirty) && !raf) raf = requestAnimationFrame(renderOnce);
   };
   const requestRender = () => {
     dirty = true;
-    if (visible && !raf) raf = requestAnimationFrame(renderOnce);
+    if (visible && !raf && !rendering) raf = requestAnimationFrame(renderOnce);
   };
 
   const rig = el.dataset.rig && grp ? JSON.parse(el.dataset.rig) : null;
