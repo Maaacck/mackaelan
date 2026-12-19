@@ -8,8 +8,8 @@
   --violet: #7a66ff;
   --magenta: #2b00df;
   --sunset: #ffffff;
-  --glass: rgba(30, 0, 165, .62);
-  --glass-strong: rgba(26, 0, 150, .86);
+  --glass: rgba(26, 0, 155, .74);
+  --glass-strong: rgba(24, 0, 145, .88);
   --line: rgba(246, 244, 255, .3);
   --radius: 14px;
   --sidebar: 240px;
@@ -110,7 +110,7 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 1.6rem; letter-sp
   display: inline-block; padding: 10px 20px; border-radius: 999px;
   font-family: var(--sans); font-weight: 700; font-size: .95rem; text-decoration: none;
   border: 1.5px solid rgba(226, 221, 255, .7); color: var(--ink);
-  background: rgba(28, 0, 160, .35); backdrop-filter: blur(4px);
+  background: rgba(28, 0, 160, .55);
   transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 .btn:hover { border-color: var(--sunset); color: #fff; background: rgba(246, 244, 255, .16); }
@@ -125,8 +125,7 @@ section.block { padding: 40px 0; }
   background: var(--glass);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  backdrop-filter: blur(8px) saturate(120%);
-  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  contain: layout style;
 }
 .card { padding: 24px; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
 a.card { display: block; color: inherit; text-decoration: none; }
@@ -267,7 +266,7 @@ footer [data-webring="mount-tam"] { --webring-size: .95rem; --webring-color: var
 
 /* Keep the page behind still while a project window is open */
 html { scrollbar-gutter: stable; }
-html:has(.project-dialog[open]) { overflow: hidden; }
+html.project-dialog-open { overflow: hidden; }
 .project-dialog { overscroll-behavior: contain; }
 
 /* ---------- Resume viewer (opens like the project windows) ---------- */
@@ -355,9 +354,10 @@ html:has(.project-dialog[open]) { overflow: hidden; }
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
   border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
   transform: translate(calc(var(--k) * 9px), calc(var(--k) * -9px));
-  filter: brightness(calc(1 - var(--k) * .18));
   transition: transform .35s cubic-bezier(.16, 1, .3, 1), filter .35s ease, border-color .2s ease;
 }
+.ig-post img[style*="--k:1"] { filter: brightness(.82); }
+.ig-post img[style*="--k:2"] { filter: brightness(.64); }
 .ig-post:hover img, .ig-post:focus-visible img { transform: translate(calc(var(--k) * 16px), calc(var(--k) * -14px)); border-color: rgba(246, 244, 255, .7); }
 .ig-post:hover img[style*="--k:0"] { transform: translate(-3px, 3px); }
 .ig-post:focus-visible { outline: 2px solid var(--sunset); outline-offset: 4px; }
@@ -377,14 +377,16 @@ html:has(.project-dialog[open]) { overflow: hidden; }
 }
 .ig-track.dragging { cursor: grabbing; }
 .ig-belt { display: flex; gap: 30px; width: max-content; padding: 0 24px; will-change: transform; }
-.ig-post { will-change: transform, opacity; transform-origin: 50% 50%; }
+.ig-post { transform-origin: 50% 50%; backface-visibility: hidden; contain: layout style; }
+.ig-post.vis { will-change: transform, opacity; }
 
 /* ---------- Custom cursor (mouse only) ---------- */
 html.custom-cursor, html.custom-cursor * { cursor: none !important; }
-html.custom-cursor:has(dialog[open]), html.custom-cursor:has(dialog[open]) * { cursor: auto !important; }
-.cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2147483646; opacity: 0; transition: opacity .2s ease; }
+html.custom-cursor dialog[open] iframe { cursor: auto !important; }
+.cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2147483646; opacity: 0; transition: opacity .2s ease; will-change: transform; }
 html.cursor-on .cursor-dot, html.cursor-on .cursor-ring { opacity: 1; }
-html:has(dialog[open]) .cursor-dot, html:has(dialog[open]) .cursor-ring { opacity: 0 !important; }
+.fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; }
+.fx-canvas.cursor-fx { z-index: 2147483645; }
 .cursor-dot::before { content: ""; position: absolute; width: 6px; height: 6px; left: -3px; top: -3px; background: var(--sunset); box-shadow: 0 0 10px rgba(246, 244, 255, .9); }
 .cursor-ring::before {
   content: ""; position: absolute; width: 30px; height: 30px; left: -15px; top: -15px;
@@ -393,8 +395,7 @@ html:has(dialog[open]) .cursor-dot, html:has(dialog[open]) .cursor-ring { opacit
 }
 .cursor-ring.hover::before { transform: rotate(45deg) scale(1.3); border-color: var(--sunset); background: rgba(246, 244, 255, .1); }
 .cursor-ring.down::before { transform: rotate(45deg) scale(.75); border-color: var(--sunset); }
-.cursor-pixel { position: fixed; width: 5px; height: 5px; margin: -2px 0 0 -2px; pointer-events: none; z-index: 2147483645; animation: cursor-pixel .7s ease-out forwards; }
-@keyframes cursor-pixel { from { opacity: .9; transform: none; } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.4); } }
+.cursor-pixel { position: fixed; left: 0; top: 0; width: 5px; height: 5px; margin: -2px 0 0 -2px; pointer-events: none; opacity: 0; will-change: transform, opacity; }
 
 /* ---------- Smoother post viewer ---------- */
 .lightbox[open] { animation: dlg-in .5s cubic-bezier(.16, 1, .3, 1) both; }
@@ -522,6 +523,8 @@ h2 { display: inline-block; background: #f6f4ff; color: #2b00df; padding: 2px 12
 .cloud-wipe .band::after { width: 16%; height: 120%; left: 62%; }
 .cloud-wipe.arrive .band { animation: band-off .6s cubic-bezier(.6, 0, .3, 1) var(--d) both; }
 html.wipe-out .cloud-wipe .band { animation: band-on .5s cubic-bezier(.6, 0, .3, 1) var(--d) both; }
+.cloud-wipe.done { display: none; }
+html.wipe-out .cloud-wipe.done { display: block; }
 @keyframes band-on { from { transform: translateX(-110%); } to { transform: translateX(0); } }
 @keyframes band-off { from { transform: translateX(0); } to { transform: translateX(110%); } }
 @media (max-width: 860px) { .cloud-wipe { left: 0; } }
@@ -556,15 +559,15 @@ html.clouds-ready main::before { display: none; }
 /* ---------- Cursor over pop-ups ---------- */
 /* The cursor stays the cloud cursor over pop-ups (cursor.js lifts it above them as a popover). */
 .cursor-dot[popover], .cursor-ring[popover] { margin: 0; padding: 0; border: 0; inset: auto; left: 0; top: 0; width: 0; height: 0; overflow: visible; background: none; color: inherit; }
-html.custom-cursor:has(dialog[open]), html.custom-cursor:has(dialog[open]) * { cursor: none !important; }
-html.custom-cursor:has(dialog[open]) iframe { cursor: auto !important; }
-html.cursor-on:has(dialog[open]) .cursor-dot, html.cursor-on:has(dialog[open]) .cursor-ring { opacity: 1 !important; }
 
 
-/* ---------- Full-width background (Background-8k.webp, 7680 x 4320; falls back to Background-4k.webp) ---------- */
+/* ---------- Full-width background (Background-1080p.webp default; Background-8k.webp on large/high-DPI screens) ---------- */
 /* One halftone image of the sky and Campanile fills the whole window. It is pinned while the page
    scrolls, and cropped from the right side on narrow screens so the tower stays in view. */
-html::before { background: url("Background-8k.webp") 85% center / cover no-repeat, url("Background-4k.webp") 85% center / cover no-repeat, #2b00df; filter: none; transform: none; }
+html::before { background: url("Background-1080p.webp") 85% center / cover no-repeat, #2b00df; filter: none; transform: none; will-change: transform; }
+@media (min-width: 2000px), (min-width: 1440px) and (min-resolution: 2dppx) {
+  html::before { background-image: url("Background-8k.webp"); }
+}
 
 
 /* ---------- Readable text over the background ---------- */
@@ -621,16 +624,14 @@ main .contact-card, main .contact-card *, main h2, main .btn, main .tags li, mai
 .haruka .hk-sway { animation: hk-sway 3.6s ease-in-out infinite alternate; }
 .haruka img { pointer-events: auto; cursor: pointer; }
 .haruka img { display: block; width: 100%; height: auto; animation: hk-tilt 2.8s ease-in-out infinite alternate;
-  filter: drop-shadow(0 0 1px #2b00df) drop-shadow(2px 3px 0 rgba(43, 0, 223, .45)) drop-shadow(0 0 6px rgba(213, 220, 249, .55)); }
+  filter: drop-shadow(1px 2px 3px rgba(43, 0, 223, .65)); }
 @keyframes hk-sway { from { transform: translateX(-22px); } to { transform: translateX(22px); } }
 @keyframes hk-tilt { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
-.hk-fx { position: fixed; z-index: 7; pointer-events: none; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-  border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(43, 0, 223, .3); animation: hk-fx var(--t, 1.6s) ease-out forwards; }
+.hk-fx { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; will-change: transform, opacity;
+  border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(43, 0, 223, .3); }
 .hk-fx.dot { box-shadow: none; background: radial-gradient(circle, var(--c) 1.15px, transparent 1.65px) 0 0 / 3.5px 3.5px; }
-.hk-fx.star { border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 .6px #2b00df);
+.hk-fx.star { border-radius: 0; box-shadow: none;
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
-@keyframes hk-fx { from { opacity: .95; transform: translate(0, 0) scale(1) rotate(0); }
-  to { opacity: 0; transform: translate(var(--dx), -22px) scale(.3) rotate(var(--rot, 90deg)); } }
 @media (prefers-reduced-motion: reduce) { .haruka .hk-sway, .haruka img { animation: none; } .hk-fx { display: none; } }
 @media print { .haruka, .hk-fx { display: none; } }
 

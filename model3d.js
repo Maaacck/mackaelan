@@ -1,9 +1,13 @@
 // Interactive 3D model viewer: <div class="model3d" data-model="models/bear.mesh"> becomes a
 // drag-to-spin view (scroll to zoom, right-drag to pan). The mesh is a compact gzip file:
 // header, varint deltas for quantized vertex positions and triangle indices, then one color index per triangle.
-import * as THREE from 'https://esm.sh/three@0.160.0';
-import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'https://esm.sh/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
+// Three.js is loaded lazily when a 3D model actually enters the viewport (e.g. when its project dialog opens).
+let threePromise = null;
+const loadThree = () => threePromise || (threePromise = Promise.all([
+  import('https://esm.sh/three@0.160.0'),
+  import('https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js'),
+  import('https://esm.sh/three@0.160.0/examples/jsm/environments/RoomEnvironment.js')
+]).then(([THREE, { OrbitControls }, { RoomEnvironment }]) => ({ THREE, OrbitControls, RoomEnvironment })));
 
 const PALETTE = ['#C8805E', '#A0A0A0', '#4D2D20', '#391F19', '#F6C892', '#2E2E33'];
 
@@ -46,7 +50,7 @@ async function load(url) {
 // closed, worked out from the linkage in the CAD model. A slider under the viewer drives it.
 // The bottom triangle (and the carriage and guide rods it's joined to) stays still; as the claw closes,
 // the frame and side links rise relative to it.
-function setupRig(el, geo, grp, n, rig, root, mat) {
+function setupRig(THREE, el, geo, grp, n, rig, root, mat, onPose) {
   const parts = [];
   for (let g = 0; g < 16; g++) {
     const tris = [];
@@ -83,6 +87,7 @@ function setupRig(el, geo, grp, n, rig, root, mat) {
       m.matrix.premultiply(lift);
       m.matrixWorldNeedsUpdate = true;
     }
+    onPose();
   };
   // As the parts spread out the whole set shrinks a little (rig.zoom at fully apart) so it stays in view.
   const mid = new THREE.Vector3(); geo.boundingBox.getCenter(mid);
@@ -106,6 +111,7 @@ function setupRig(el, geo, grp, n, rig, root, mat) {
       m.matrix.makeTranslation(x + sx * s, y + sy * s, z + sz * s).premultiply(Z);
       m.matrixWorldNeedsUpdate = true;
     }
+    onPose();
   };
   const pose = rig.explode ? explode : linkage;
   pose(0);
@@ -139,8 +145,9 @@ function setupRig(el, geo, grp, n, rig, root, mat) {
   el.after(bar);
 }
 
-function mount(el) {
+function mount(el, { THREE, OrbitControls, RoomEnvironment }) {
   const { pos, idx, col, n, grp } = el._mesh;
+  delete el._mesh;
   let geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -160,7 +167,7 @@ function mount(el) {
   root.position.set(-center.x, -center.z, center.y);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, r / 50, r * 50);
@@ -168,30 +175,56 @@ function mount(el) {
   // Lighting: a soft studio environment for even, neutral fill, plus a key and a fill light that ride
   // along with the camera so the side facing you is always well lit as the model spins.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  const roomEnv = new RoomEnvironment(renderer);
+  scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+  roomEnv.dispose();
+  pmrem.dispose();
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2ff, 0.35));
   scene.add(camera);
   const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(r * 1.5, r * 2, r * 0.5); camera.add(key);
   const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-r * 2, -r * 0.5, r * 0.5); camera.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 0.5); rim.position.set(-r * 3, r * 2, -r * 3); scene.add(rim);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
+
+  let visible = true, dirty = true, raf = 0;
+  const renderOnce = () => {
+    raf = 0;
+    if (!visible) return;
+    const moved = controls.update();
+    if (dirty || moved || controls.autoRotate) {
+      dirty = false;
+      renderer.render(scene, camera);
+    }
+    if (controls.autoRotate || moved) raf = requestAnimationFrame(renderOnce);
+  };
+  const requestRender = () => {
+    dirty = true;
+    if (visible && !raf) raf = requestAnimationFrame(renderOnce);
+  };
+
   const rig = el.dataset.rig && grp ? JSON.parse(el.dataset.rig) : null;
-  if (rig) setupRig(el, geo, grp, n, rig, root, mat); else root.add(new THREE.Mesh(geo, mat));
+  if (rig) { setupRig(THREE, el, geo, grp, n, rig, root, mat, requestRender); geo.dispose(); }
+  else root.add(new THREE.Mesh(geo, mat));
   scene.add(root);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
   controls.minDistance = r * 1.2; controls.maxDistance = r * 8;
-  controls.addEventListener('start', () => { controls.autoRotate = false; el.classList.add('touched'); });
+  controls.addEventListener('start', () => { controls.autoRotate = false; el.classList.add('touched'); requestRender(); });
+  controls.addEventListener('change', requestRender);
 
   const resize = () => {
     const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    requestRender();
   };
   new ResizeObserver(resize).observe(el); resize();
-  let visible = true;
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(el);
-  renderer.setAnimationLoop(() => { if (!visible) return; controls.update(); renderer.render(scene, camera); });
+  new IntersectionObserver(es => {
+    visible = es[0].isIntersecting;
+    if (visible) requestRender();
+    else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  }).observe(el);
+  requestRender();
   el.classList.add('ready');
 }
 
@@ -199,7 +232,11 @@ document.querySelectorAll('.model3d[data-model]').forEach(el => {
   let started = false;
   const start = async () => {
     if (started) return; started = true;
-    try { el._mesh = await load(el.dataset.model); mount(el); }
+    try {
+      const [mesh, libs] = await Promise.all([load(el.dataset.model), loadThree()]);
+      el._mesh = mesh;
+      mount(el, libs);
+    }
     catch (e) { el.classList.add('failed'); console.error(e); }
   };
   new IntersectionObserver(es => { if (es[0].isIntersecting) start(); }).observe(el);

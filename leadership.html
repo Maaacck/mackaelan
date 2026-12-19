@@ -241,7 +241,7 @@
       b.className = 'ig-post' + (slides.length > 1 ? ' multi' : '');
       if (clone) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
       b.setAttribute('aria-label', `Open post ${i + 1}` + (slides.length > 1 ? ` (${slides.length} images)` : ''));
-      b.innerHTML = slides.slice(0, 3).map((s, k) => `<img src="${s.replace(/([^/]+)$/, 't/$1')}" alt="" loading="lazy" draggable="false" style="--k:${k}">`).reverse().join('')
+      b.innerHTML = slides.slice(0, 3).map((s, k) => `<img src="${s.replace(/([^/]+)$/, 't/$1')}" alt="" loading="lazy" decoding="async" draggable="false" style="--k:${k}">`).reverse().join('')
         + (slides.length > 1 ? `<span class="ig-badge">⧉ ${slides.length}</span>` : '');
       b.addEventListener('click', e => { if (dragMoved) { e.preventDefault(); return; } open(slides, 0, b); });
       belt.appendChild(b);
@@ -261,7 +261,7 @@
     // leaves it focused, so focus from a mouse click doesn't count, and closing the viewer re-checks
     // both so the belt starts moving again once you're done looking.
     let hover = false, kbFocus = false;
-    const update = () => { paused = hover || kbFocus; };
+    const update = () => { paused = hover || kbFocus; if (!paused && onScreen) start(); };
     ig.addEventListener('mouseenter', () => { hover = true; update(); });
     ig.addEventListener('mouseleave', () => { hover = false; update(); });
     ig.addEventListener('focusin', e => { kbFocus = e.target.matches(':focus-visible'); update(); });
@@ -271,10 +271,10 @@
       kbFocus = !!ig.querySelector(':focus-visible');
       update();
     });
-    ig.querySelector('.ig-prev').addEventListener('click', () => { pending -= cardStep(); });
-    ig.querySelector('.ig-next').addEventListener('click', () => { pending += cardStep(); });
+    ig.querySelector('.ig-prev').addEventListener('click', () => { pending -= cardStep(); start(); });
+    ig.querySelector('.ig-next').addEventListener('click', () => { pending += cardStep(); start(); });
 
-    track.addEventListener('pointerdown', e => { if (e.button !== 0) return; dragging = true; dragMoved = false; startX = e.clientX; startOffset = offset; });
+    track.addEventListener('pointerdown', e => { if (e.button !== 0) return; dragging = true; dragMoved = false; startX = e.clientX; startOffset = offset; start(); });
     track.addEventListener('pointermove', e => {
       if (!dragging) return;
       const dx = e.clientX - startX;
@@ -285,11 +285,13 @@
     track.addEventListener('pointerup', endDrag);
     track.addEventListener('pointercancel', endDrag);
 
-    // Card positions are measured once (and again when the size changes) instead of every frame, and the
-    // loop stops while the belt is scrolled out of view, so it costs nothing when you can't see it.
+    // Card positions are measured once (and again when the size changes) instead of every frame,
+    // off-screen cards are skipped, and the loop sleeps whenever the belt is idle or out of view.
     let geo = null;
-    const measure = () => { geo = { w: setWidth(), mid: track.clientWidth / 2, cs: cards.map(c => [c.offsetLeft + c.offsetWidth / 2, c.offsetWidth]) }; };
-    new ResizeObserver(() => { geo = null; }).observe(track);
+    const lastZ = new Int16Array(cards.length);
+    const vis = new Uint8Array(cards.length);
+    const measure = () => { geo = { w: setWidth(), tw: track.clientWidth, mid: track.clientWidth / 2, cs: cards.map(c => [c.offsetLeft + c.offsetWidth / 2, c.offsetWidth]) }; };
+    new ResizeObserver(() => { geo = null; if (onScreen) start(); }).observe(track);
     let last = performance.now(), running = false, onScreen = true;
     const frame = now => {
       if (!onScreen) { running = false; return; }
@@ -299,18 +301,25 @@
       if (target === 0 && Math.abs(v) < 0.5) v = 0;
       offset += v * dt;
       const p = pending * Math.min(1, dt * 8); offset += p; pending -= p;
+      if (Math.abs(pending) < 0.05) pending = 0;
       if (!geo) measure();
-      const w = geo.w;
+      const w = geo.w, tw = geo.tw, mid = geo.mid;
       offset = ((offset % w) + w) % w;
-      belt.style.transform = `translateX(${-offset}px)`;
-      const mid = geo.mid;
+      belt.style.transform = `translate3d(${-offset.toFixed(2)}px, 0, 0)`;
       for (let i = 0; i < cards.length; i++) {
-        const [cx, cw] = geo.cs[i], c = cards[i];
-        const d = Math.max(-1, Math.min(1, (cx - offset - mid) / (mid + cw)));
+        const [cx, cw] = geo.cs[i];
+        const x = cx - offset;
+        const inView = x >= -cw && x <= tw + cw ? 1 : 0;
+        const c = cards[i];
+        if (vis[i] !== inView) { vis[i] = inView; c.classList.toggle('vis', !!inView); }
+        if (!inView) continue;
+        const d = Math.max(-1, Math.min(1, (x - mid) / (mid + cw)));
         c.style.transform = `perspective(900px) rotateY(${(d * -38).toFixed(2)}deg) scale(${(1 - Math.abs(d) * 0.16).toFixed(3)})`;
         c.style.opacity = (1 - Math.abs(d) * 0.45).toFixed(3);
-        c.style.zIndex = String(100 - Math.round(Math.abs(d) * 100));
+        const z = 100 - Math.round(Math.abs(d) * 100);
+        if (lastZ[i] !== z) { lastZ[i] = z; c.style.zIndex = String(z); }
       }
+      if (target === 0 && v === 0 && pending === 0 && !dragging) { running = false; return; }
       requestAnimationFrame(frame);
     };
     const start = () => { if (running) return; running = true; last = performance.now(); requestAnimationFrame(frame); };
