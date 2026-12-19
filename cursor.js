@@ -16,6 +16,7 @@
   const delays = [.12, 0, .2, .06, .24, .1];
   const wipe = layer('cloud-wipe arrive', delays.map((d, i) => '<i class="band" style="top:' + (i * 18 - 6) + '%;--d:' + d + 's"></i>').join(''));
   root.classList.add('clouds-ready');
+  setTimeout(() => { if (!root.classList.contains('wipe-out')) wipe.classList.add('done'); }, 950);
 
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]');
@@ -26,11 +27,121 @@
     if (url.origin !== location.origin || !/\.html$|\/$/.test(url.pathname)) return;
     if (url.pathname === location.pathname) return;
     e.preventDefault();
-    wipe.classList.remove('arrive');
+    wipe.classList.remove('arrive', 'done');
     root.classList.add('wipe-out');
     setTimeout(() => { location.href = url.href; }, 760);
   });
-  addEventListener('pageshow', e => { if (e.persisted) root.classList.remove('wipe-out'); });
+  addEventListener('pageshow', e => { if (e.persisted) { root.classList.remove('wipe-out'); wipe.classList.add('done'); } });
+})();
+
+// Keep html.project-dialog-open in sync with open .project-dialog elements without :has() selectors,
+// and notify any listeners (such as the custom cursor popover) when a dialog opens.
+const onDialogOpen = [];
+(() => {
+  const root = document.documentElement;
+  const syncDialogs = () => {
+    const anyProjectOpen = !!document.querySelector('.project-dialog[open]');
+    root.classList.toggle('project-dialog-open', anyProjectOpen);
+  };
+  const observed = new WeakSet();
+  const attrObs = new MutationObserver(ms => {
+    syncDialogs();
+    if (ms.some(m => m.target.open)) onDialogOpen.forEach(fn => fn());
+  });
+  const watchDialog = el => {
+    if (el.tagName !== 'DIALOG' || observed.has(el)) return;
+    observed.add(el);
+    attrObs.observe(el, { attributes: true, attributeFilter: ['open'] });
+  };
+  document.querySelectorAll('dialog').forEach(watchDialog);
+  new MutationObserver(ms => {
+    for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) {
+      if (n.tagName === 'DIALOG') watchDialog(n);
+      else if (n.querySelectorAll) n.querySelectorAll('dialog').forEach(watchDialog);
+    }
+  }).observe(document.body, { childList: true });
+})();
+
+// Shared lightweight canvas particle renderer for both the cloud cursor trail and Haruka's sparkles.
+// Keeps all particles off the DOM so they never trigger style recalculation, layout, or extra GPU layers.
+const emitParticle = (() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const cvs = document.createElement('canvas');
+  cvs.className = 'fx-canvas';
+  cvs.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cvs);
+  const ctx = cvs.getContext('2d');
+  let cw = 0, ch = 0, dpr = 1;
+  const resize = () => {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    cw = innerWidth; ch = innerHeight;
+    cvs.width = Math.round(cw * dpr);
+    cvs.height = Math.round(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  addEventListener('resize', resize, { passive: true });
+
+  const list = [];
+  let raf = 0;
+  const draw = now => {
+    raf = 0;
+    ctx.clearRect(0, 0, cw, ch);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const p = list[i];
+      const t = (now - p.t0) / p.dur;
+      if (t >= 1) { list.splice(i, 1); continue; }
+      const ease = 1 - (1 - t) * (1 - t);
+      const px = p.x + p.dx * ease;
+      const py = p.y + p.dy * ease;
+      const sc = 1 - (1 - p.endScale) * ease;
+      const r = p.r * sc;
+      if (r <= 0.2) continue;
+      ctx.globalAlpha = p.a0 * (1 - ease);
+      ctx.fillStyle = p.color;
+      if (p.kind === 'star') {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(p.rot * ease);
+        ctx.beginPath();
+        const ir = r * 0.26;
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const rad = k % 2 ? ir : r;
+          const vx = Math.cos(ang) * rad, vy = Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (p.kind === 'dot') {
+        const step = 3.5;
+        for (let gx = -r; gx <= r; gx += step) {
+          for (let gy = -r; gy <= r; gy += step) {
+            if (gx * gx + gy * gy <= r * r) {
+              ctx.beginPath();
+              ctx.arc(px + gx, py + gy, 1.1 * sc, 0, 6.2832);
+              ctx.fill();
+            }
+          }
+        }
+      } else {
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, 6.2832);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(43, 0, 223, .35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (list.length) raf = requestAnimationFrame(draw);
+  };
+  return (x, y, dx, dy, size, color, kind, dur, rotDeg, a0, endScale) => {
+    if (list.length >= 64) list.shift();
+    list.push({ x, y, dx, dy, r: size / 2, color, kind, t0: performance.now(), dur, rot: (rotDeg || 0) * Math.PI / 180, a0: a0 || .95, endScale: endScale || .3 });
+    if (!raf) raf = requestAnimationFrame(draw);
+  };
 })();
 
 // Cloud cursor: a tiny white cloud, a halftone-dot ring that trails behind and puffs up
@@ -52,55 +163,51 @@
     for (const el of [ring, dot]) { try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch (err) {} }
   };
   if (dot.showPopover) { dot.popover = 'manual'; ring.popover = 'manual'; raiseCursor(); }
-  new MutationObserver(ms => { if (ms.some(m => m.target.open)) raiseCursor(); })
-    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  // Embedded frames (like the resume PDF) draw their own cursor, so hide this one while over them.
-  addEventListener('pointerover', e => { if (e.target.tagName === 'IFRAME') root.classList.remove('cursor-on'); }, { passive: true });
-  addEventListener('pointermove', e => { if (seen && (!e.pointerType || e.pointerType === 'mouse')) root.classList.add('cursor-on'); }, { passive: true });
+  onDialogOpen.push(raiseCursor);
 
-  let x = -100, y = -100, rx = -100, ry = -100, lastX = 0, lastY = 0, seen = false;
-  const COLORS = ['#f6f4ff', '#d5dcf9', '#a09ff3', '#8874f4'];
-  let pixels = 0;
-
-  const spawn = (px, py) => {
-    if (reduce || pixels > 36) return;
-    const p = document.createElement('div');
-    p.className = 'cursor-pixel';
-    p.style.left = px + 'px';
-    p.style.top = py + 'px';
-    p.style.background = COLORS[(Math.random() * COLORS.length) | 0];
-    p.style.setProperty('--dx', ((Math.random() - .5) * 26).toFixed(1) + 'px');
-    p.style.setProperty('--dy', (-8 - Math.random() * 16).toFixed(1) + 'px');
-    const sz = (3 + Math.random() * 5).toFixed(1) + 'px'; p.style.width = sz; p.style.height = sz;
-    pixels++;
-    p.addEventListener('animationend', () => { p.remove(); pixels--; });
-    document.body.appendChild(p);
+  let x = -100, y = -100, rx = -100, ry = -100, lastX = 0, lastY = 0, seen = false, cursorOn = false;
+  const setCursorOn = on => {
+    if (cursorOn === on) return;
+    cursorOn = on;
+    root.classList.toggle('cursor-on', on);
   };
-
-  addEventListener('pointermove', e => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    x = e.clientX; y = e.clientY;
-    if (!seen) { rx = x; ry = y; seen = true; root.classList.add('cursor-on'); }
-    dot.style.transform = `translate(${x}px, ${y}px)`;
-    if (Math.hypot(x - lastX, y - lastY) > 14) { spawn(x, y); lastX = x; lastY = y; }
+  // Embedded frames (like the resume PDF) draw their own cursor, so hide this one while over them.
+  addEventListener('pointerover', e => {
+    if (e.target.tagName === 'IFRAME') setCursorOn(false);
+    ring.classList.toggle('hover', !!(e.target.closest && e.target.closest(CLICKABLE)));
   }, { passive: true });
 
-  const CLICKABLE = 'a, button, summary, [role="button"], .ig-post, label, input, select, textarea, .haruka img';
-  addEventListener('pointerover', e => { ring.classList.toggle('hover', !!(e.target.closest && e.target.closest(CLICKABLE))); }, { passive: true });
-  addEventListener('pointerdown', () => ring.classList.add('down'), { passive: true });
-  addEventListener('pointerup', () => ring.classList.remove('down'), { passive: true });
-  document.addEventListener('mouseleave', () => root.classList.remove('cursor-on'));
-  document.addEventListener('mouseenter', () => { if (seen) root.classList.add('cursor-on'); });
+  const COLORS = ['#f6f4ff', '#d5dcf9', '#a09ff3', '#8874f4'];
+  const spawn = (px, py) => {
+    if (reduce) return;
+    emitParticle(px, py, (Math.random() - .5) * 26, -8 - Math.random() * 16, 3 + Math.random() * 5, COLORS[(Math.random() * COLORS.length) | 0], '', 700, 0, .9, .4);
+  };
 
   // The ring eases toward the pointer, and the loop sleeps once it has caught up.
   let ticking = false;
   const tick = () => {
     rx += (x - rx) * (reduce ? 1 : 0.2);
     ry += (y - ry) * (reduce ? 1 : 0.2);
-    ring.style.transform = `translate(${rx}px, ${ry}px)`;
+    ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
     if (Math.abs(x - rx) + Math.abs(y - ry) > 0.1) requestAnimationFrame(tick); else ticking = false;
   };
-  addEventListener('pointermove', () => { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }, { passive: true });
+
+  const CLICKABLE = 'a, button, summary, [role="button"], .ig-post, label, input, select, textarea, .haruka img';
+  addEventListener('pointermove', e => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    x = e.clientX; y = e.clientY;
+    if (!seen) { rx = x; ry = y; seen = true; }
+    setCursorOn(true);
+    dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    const dx = x - lastX, dy = y - lastY;
+    if (dx * dx + dy * dy > 196) { spawn(x, y); lastX = x; lastY = y; }
+    if (!ticking) { ticking = true; requestAnimationFrame(tick); }
+  }, { passive: true });
+
+  addEventListener('pointerdown', () => ring.classList.add('down'), { passive: true });
+  addEventListener('pointerup', () => ring.classList.remove('down'), { passive: true });
+  document.addEventListener('mouseleave', () => setCursorOn(false));
+  document.addEventListener('mouseenter', () => { if (seen) setCursorOn(true); });
 })();
 
 // Box select: dragging on the page draws a rectangle and highlights only the words inside it
@@ -195,13 +302,16 @@
   document.body.appendChild(d);
   // Her fall is driven here, frame by frame, so a bounce changes where she is and she simply keeps
   // drifting down from wherever she lands; a new fall starts only once she has left the bottom edge.
-  let x = 0, y = 0, speed = 30, last = 0, tween = null, angle = 0;
+  let x = 0, y = 0, curOx = 0, curOy = 0, speed = 30, last = 0, tween = null, angle = 0, hopDirty = false;
   const start = first => {
     x = innerWidth * (.08 + Math.random() * .84);
     y = first ? -80 - .6 * 30 : -80;
     speed = (innerHeight + 100) / (22 + Math.random() * 8);
   };
-  const draw = (ox = 0, oy = 0) => { d.style.transform = `translate(${(x + ox).toFixed(1)}px, ${(y + oy).toFixed(1)}px)`; };
+  const draw = (ox = 0, oy = 0) => {
+    curOx = ox; curOy = oy;
+    d.style.transform = `translate3d(${(x + ox).toFixed(1)}px, ${(y + oy).toFixed(1)}px, 0)`;
+  };
   if (reduce) { x = innerWidth / 2; y = 12; draw(); return; }
   start(true);
   const ease = t => 1 - Math.pow(1 - t, 3);
@@ -217,11 +327,24 @@
     }
     if (y > innerHeight + 20) { start(false); tween = null; ox = oy = 0; angle = 0; }
     draw(ox, oy);
-    hop.style.transform = angle || sx !== 1 ? `rotate(${angle.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})` : '';
+    if (angle || sx !== 1) {
+      hop.style.transform = `rotate(${angle.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+      hopDirty = true;
+    } else if (hopDirty) {
+      hop.style.transform = '';
+      hopDirty = false;
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) last = 0; });
   addEventListener('resize', () => { x = Math.min(Math.max(x, 22), innerWidth - 22); });
+
+  const COLORS = ['#f6f4ff', '#d5dcf9', '#a09ff3', '#8874f4'];
+  const KINDS = ['', 'dot', 'star', 'dot', '', 'star'];
+  const emitFx = (px, py, size, color, kind, dx, durMs, rot) => {
+    emitParticle(px, py, dx, -22, size, color, kind, durMs, rot, .95, .3);
+  };
 
   // Click her and she bounces like something you flicked: a click on her left side sends her right
   // (and the other way round), a click low on her sends her higher, a click near her head only gives
@@ -241,34 +364,31 @@
     const turns = Math.round(Math.abs(nx) * 1.6), a0 = angle, aim = a0 + Math.sign(nx) * turns * 360;
     const a1 = turns === 0 ? Math.round(a0 / 360) * 360 : (nx > 0 ? Math.ceil(aim / 360) : Math.floor(aim / 360)) * 360;
     tween.a0 = a0; tween.a1 = a1;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     for (let i = 0; i < 10; i++) {
-      const p = document.createElement('i'), a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 7;
-      p.className = 'hk-fx' + (i % 2 ? ' star' : '');
-      p.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--s:${s.toFixed(1)}px;` +
-        `--c:${COLORS[i % COLORS.length]};--dx:${(Math.cos(a) * 40).toFixed(1)}px;--t:${(.8 + Math.random() * .5).toFixed(2)}s;--rot:${i % 2 ? 90 : -90}deg`;
-      p.addEventListener('animationend', () => p.remove());
-      document.body.appendChild(p);
+      const a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 7;
+      emitFx(cx, cy, s, COLORS[i % COLORS.length], i % 2 ? 'star' : '', Math.cos(a) * 40, (800 + Math.random() * 500) | 0, i % 2 ? 90 : -90);
     }
   });
 
-  const COLORS = ['#f6f4ff', '#d5dcf9', '#a09ff3', '#8874f4'];
-  const KINDS = ['', 'dot', 'star', 'dot', '', 'star'];
-  let live = 0;
   setInterval(() => {
-    if (document.hidden || live > 24) return;
-    const r = d.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return;
+    if (document.hidden) return;
+    const py = y + curOy;
+    if (py + 60 < 0 || py > innerHeight) return;
+    const px = x + curOx;
     for (let i = 0; i < 2; i++) {
-      const p = document.createElement('i');
-      const kind = KINDS[Math.floor(Math.random() * KINDS.length)];
-      p.className = 'hk-fx' + (kind ? ' ' + kind : '');
+      const kind = KINDS[(Math.random() * KINDS.length) | 0];
       const s = kind === 'dot' ? 9 + Math.random() * 7 : kind === 'star' ? 7 + Math.random() * 6 : 3 + Math.random() * 4;
-      p.style.cssText = `left:${r.left + r.width / 2 + (Math.random() - .5) * 30}px;top:${r.top + 6 + Math.random() * 14}px;` +
-        `--s:${s.toFixed(1)}px;--c:${COLORS[Math.floor(Math.random() * COLORS.length)]};--dx:${((Math.random() - .5) * 28).toFixed(1)}px;` +
-        `--t:${(1.2 + Math.random() * .9).toFixed(2)}s;--rot:${Math.random() < .5 ? -90 : 90}deg`;
-      live++;
-      p.addEventListener('animationend', () => { p.remove(); live--; });
-      document.body.appendChild(p);
+      emitFx(
+        px + (Math.random() - .5) * 30,
+        py + 6 + Math.random() * 14,
+        s,
+        COLORS[(Math.random() * COLORS.length) | 0],
+        kind,
+        (Math.random() - .5) * 28,
+        (1200 + Math.random() * 900) | 0,
+        Math.random() < .5 ? -90 : 90
+      );
     }
   }, 260);
 })();
