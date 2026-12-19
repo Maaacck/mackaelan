@@ -185,7 +185,9 @@ footer .contact-card { padding: 26px; display: grid; grid-template-columns: 1fr 
 footer h2 { font-size: 1.35rem; }
 footer .sub { margin: 0; }
 footer .links { display: flex; flex-wrap: wrap; gap: 10px; }
+footer .foot-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 footer .small { color: var(--ink-soft); font-size: .8rem; margin: 0; font-family: var(--pixel); letter-spacing: .04em; }
+footer [data-webring="mount-tam"] { --webring-size: .95rem; --webring-color: var(--ink-soft); --webring-accent: var(--sunset); }
 @media (max-width: 1000px) { footer .contact-card { grid-template-columns: 1fr; } }
 
 /* Email reveal */
